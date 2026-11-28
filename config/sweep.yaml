@@ -2,10 +2,13 @@ defaults:
   - dataset: mnist_addition
   - model: blackbox
 
-## Working directory
-root: home_dir/ # Set your working directory here
+## Set your Working directory
+root: ...
 
-## Traninging parameters
+## Set your data root directory
+data_root: ...
+
+## Training parameters
 max_epochs: 500
 min_epochs: 40
 patience: 20
@@ -31,7 +34,7 @@ text_backbone_emb_size: 768
 # Shared experimental parameters
 val_size: 0.1
 seed: 1
-gpus: [1]
+gpus: [0]
 
 hydra:
   mode: MULTIRUN

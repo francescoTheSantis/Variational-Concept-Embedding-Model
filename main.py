@@ -8,6 +8,11 @@ import torch
 import os
 import pandas as pd
 
+# Cache folder for the pre-computed embeddings, named after the project folder.
+# It is computed here because Hydra changes the working directory at run time.
+PROJECT_NAME = os.path.basename(os.path.dirname(os.path.abspath(__file__)))
+CACHE_DIR = os.path.join(os.path.expanduser('~/.cache'), PROJECT_NAME)
+
 @hydra.main(config_path="config", config_name="sweep")
 def main(cfg: DictConfig) -> None:
 
@@ -23,7 +28,7 @@ def main(cfg: DictConfig) -> None:
     set_seed(cfg.seed)
 
     ###### Load the data ######
-    data_path = os.path.join(cfg.root, 'stored_tensors', cfg.dataset.metadata.name)
+    data_path = os.path.join(CACHE_DIR, cfg.dataset.metadata.name)
     train_path = f"{data_path}/train.pt"
     val_path = f"{data_path}/val.pt"
     test_path = f"{data_path}/test.pt"
