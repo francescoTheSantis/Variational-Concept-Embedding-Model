@@ -4,7 +4,7 @@ loader:
   seed: ${seed}
   val_size: ${val_size}
   num_workers: 3
-  root: ${root}
+  root: ${data_root}
   concept_names: ["No_Beard", "Young", "Attractive", "Mouth_Slightly_Open", "Smiling", "Wearing_Lipstick", "High_Cheekbones"]
   class_attributes: ["Wavy_Hair", "Black_Hair", "Male"]
   finetune_backbone: false

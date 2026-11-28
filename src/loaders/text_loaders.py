@@ -189,12 +189,12 @@ class EmbeddingExtractor_text:
 def text_loader(dataset, root, batch_size, selected_concepts=None):
     device = 'cuda' if torch.cuda.is_available() else 'cpu'
     if dataset == 'cebab':
-        root = os.path.join(root, 'data/cebab')
+        root = os.path.join(root, 'cebab')
         loaded_train = CEBABDataset(root, 'train')
         loaded_val = CEBABDataset(root, 'validation')
         loaded_test = CEBABDataset(root, 'test')
     elif dataset == 'imdb':
-        root = os.path.join(root, 'data/imdb')
+        root = os.path.join(root, 'imdb')
         loaded_train = IMDBDataset(root, 'train', selected_concepts)
         loaded_val = IMDBDataset(root, 'validation', selected_concepts)
         loaded_test = IMDBDataset(root, 'test', selected_concepts)

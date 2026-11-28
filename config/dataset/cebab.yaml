@@ -1,7 +1,7 @@
 loader:
   _target_: src.loaders.text_loaders.text_loader
   dataset: cebab
-  root: ${root}
+  root: ${data_root}
   batch_size: ${batch_size}  
   
 metadata:

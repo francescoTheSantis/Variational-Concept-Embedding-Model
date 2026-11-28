@@ -93,7 +93,7 @@ class EmbeddingExtractor:
 class CustomMNIST(Dataset):
     def __init__(self, root, mean, std, train=True):
 
-        self.mnist_data = datasets.MNIST(root=root, train=train)
+        self.mnist_data = datasets.MNIST(root=root, train=train, download=True)
         self.mean = mean 
         self.std = std 
 
@@ -121,7 +121,7 @@ def MNIST_even_odd_loader(batch_size, val_size=0.1, seed = 42, root=None, num_wo
     std = (0.247, 0.243, 0.261)
     generator = torch.Generator().manual_seed(seed) 
 
-    root_path = os.path.join(root, 'data')
+    root_path = root
     train_dataset = CustomMNIST(root=root_path, mean=mean, std=std, train=True)
     test_dataset = CustomMNIST(root=root_path, mean=mean, std=std, train=False)
 
@@ -185,7 +185,7 @@ def MNIST_addition_loader(batch_size, val_size=0.1, seed=42, num_workers=3, root
     generator = torch.Generator().manual_seed(seed)
     samples_per_permutation = 500
 
-    root_path = os.path.join(root, 'data')
+    root_path = root
     train_dataset = datasets.MNIST(root=root_path, train=True, download=True)
     test_dataset = datasets.MNIST(root=root_path, train=False, download=True)
 
@@ -406,7 +406,7 @@ class CUBDataset(Dataset):
 def CUB200_loader(batch_size, val_size=0.1, seed = 42, root=None, num_workers=3, pin_memory=True, augment=True, shuffle=True, selected_concepts=None):
     generator = torch.Generator().manual_seed(seed) 
 
-    path = os.path.join(root, 'data')
+    path = root
     train_dataset = CUBDataset(root_dir=path, train=True, selected_concepts=selected_concepts)
     test_dataset = CUBDataset(root_dir=path, train=False, selected_concepts=selected_concepts)
 
@@ -609,7 +609,7 @@ def CelebA_loader(batch_size, val_size=0.1, seed = 42, root=None, class_attribut
         transforms.ToTensor()
         ])
 
-    path = os.path.join(root, 'data')
+    path = root
 
     #Download in the following lines is set to false due to a known torchvision issue which has 
     #never been solved. YOU HAVE TO DOWNLOAD Celeba MANUALLY and unzip it in the folder you use as root

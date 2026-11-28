@@ -4,7 +4,7 @@ loader:
   seed: ${seed}
   val_size: ${val_size}
   num_workers: 3
-  root: ${root}
+  root: ${data_root}
   incomplete: true
 
 metadata:
