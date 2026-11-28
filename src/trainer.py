@@ -63,6 +63,8 @@ class Trainer:
 
     def interventions(self, test_dataloader):
         intervention_df = pd.DataFrame(columns=['noise', 'p_int', 'f1', 'accuracy'])
+        device = torch.device(f'cuda:{self.cfg.gpus[0]}')
+        self.model.to(device)
         self.model.eval()
         with torch.no_grad():
             for eps in self.epss:
@@ -71,7 +73,7 @@ class Trainer:
                     y_preds = []
                     y_trues = []
                     for batch in test_dataloader:
-                        x, c, y = batch
+                        x, c, y = (t.to(device) for t in batch)
                         output = self.model.forward(x, c, eps, p_int)
                         y_pred = output[1]
                         y_preds.append(y_pred)
@@ -83,6 +85,8 @@ class Trainer:
                     task_f1, task_acc = f1_acc_metrics(y, y_preds)
                     intervention_results = {'noise': round(eps,1), 'p_int': round(p_int,1), 'f1': round(task_f1,2), 'accuracy': round(task_acc,2)}
                     intervention_df = pd.concat([intervention_df, pd.DataFrame([intervention_results])], ignore_index=True)
+        # Move the model back to the CPU, since get_latents works on CPU batches
+        self.model.cpu()
         return intervention_df
     
     def get_latents(self, test_dataloader):
@@ -95,7 +99,7 @@ class Trainer:
             true_concept_idx = 3
             true_label_idx = 4
             concept_pred_idx = 5
-        elif self.model.__class__.__name__ == 'ConceptEmbeddingModel':
+        elif self.model.__class__.__name__ in ['ConceptEmbeddingModel', 'ConceptEmbeddingModel_Emb_RandInt']:
             latent_concept_idx = 7
             true_concept_idx = 3
             true_label_idx = 4
@@ -117,7 +121,7 @@ class Trainer:
         concept_ground_truth = torch.cat(concept_ground_truth, dim=0)
         labels = torch.cat(labels, dim=0)
         concept_predictions = torch.cat(concept_predictions, dim=0)
-        if self.model.__class__.__name__ in ['VariationalConceptEmbeddingModel', 'ConceptEmbeddingModel', 'ProbabilisticConceptBottleneckModel']:
+        if self.model.__class__.__name__ in ['VariationalConceptEmbeddingModel', 'ConceptEmbeddingModel', 'ConceptEmbeddingModel_Emb_RandInt', 'ProbabilisticConceptBottleneckModel']:
             latents = latents.flatten(start_dim=1)
         return latents, concept_predictions, concept_ground_truth, labels
 

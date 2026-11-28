@@ -450,7 +450,7 @@ def create_loader(loader, batch_size):
 #################################### Probably to be eliminated ####################################
 
 # CelebA loader
-# Problem of the loader: you need to download the dataset yourself and create a structure like this:
+# The dataset is downloaded automatically with the following structure:
 # dataset/
 # └── celeba/
 #     ├── img_align_celeba/  # This folder should contain the images
@@ -611,11 +611,12 @@ def CelebA_loader(batch_size, val_size=0.1, seed = 42, root=None, class_attribut
 
     path = root
 
-    #Download in the following lines is set to false due to a known torchvision issue which has 
-    #never been solved. YOU HAVE TO DOWNLOAD Celeba MANUALLY and unzip it in the folder you use as root
+    #CelebA is downloaded from Google Drive (requires gdown) into <root>/celeba, only if it is not already there.
+    #Google Drive often refuses the download because of its quota. In that case, retry later or download the
+    #files manually into <root>/celeba and unzip img_align_celeba.zip there.
     #https://stackoverflow.com/questions/70896841/error-downloading-celeba-dataset-using-torchvision
-    train_dataset = CelebADataset(root=path, split="train", class_attributes=class_attributes, concept_names=concept_names, transform=train_transform, download=False)
-    test_dataset = CelebADataset(root=path, split="test", class_attributes=class_attributes, concept_names=concept_names, transform=test_transform, download=False)
+    train_dataset = CelebADataset(root=path, split="train", class_attributes=class_attributes, concept_names=concept_names, transform=train_transform, download=True)
+    test_dataset = CelebADataset(root=path, split="test", class_attributes=class_attributes, concept_names=concept_names, transform=test_transform, download=True)
 
     val_size = int(len(train_dataset) * val_size)
     train_size = len(train_dataset) - val_size
