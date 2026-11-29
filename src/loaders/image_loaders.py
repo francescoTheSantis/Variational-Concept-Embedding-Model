@@ -143,11 +143,11 @@ def MNIST_even_odd_loader(batch_size, val_size=0.1, seed = 42, root=None, num_wo
 class CustomDataset(Dataset):
     def __init__(self, mean, std, images, labels, digits):
         
-        tensor = [] 
+        tensor = []
         for i in range(len(images)):
-            tmp = torch.Tensor(images[i]).numpy()
-            tmp = np.clip(tmp * 255, 0, 255).astype(np.uint8)
-            tmp = Image.fromarray(tmp)
+            # The images are already uint8 in [0, 255]: multiplying them by 255 again
+            # saturated every non-zero pixel to 255, binarizing the digits
+            tmp = Image.fromarray(np.asarray(images[i], dtype=np.uint8))
             tensor.append(tmp)
             
         self.images = tensor               

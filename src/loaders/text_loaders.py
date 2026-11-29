@@ -5,6 +5,7 @@ import numpy as np
 from sentence_transformers import SentenceTransformer
 import os
 from transformers import BertTokenizer
+from datasets import load_dataset
 from tqdm import tqdm
 
 def process(elem):
@@ -31,8 +32,22 @@ def process3(elem):
 class CEBABDataset(Dataset):
     def __init__(self, root, split):
 
-        path = os.path.join(root, f'cebab_{split}.csv')
-        self.data = pd.read_csv(path)
+        # Downloaded from Hugging Face into root the first time, then reused
+        hf_split = 'train_observational' if split == 'train' else split
+        self.data = load_dataset('CEBaB/CEBaB', split=hf_split, cache_dir=root).to_pandas()
+        self.data = self.data.rename(columns={
+            'description': 'review',
+            'food_aspect_majority': 'food',
+            'ambiance_aspect_majority': 'ambiance',
+            'service_aspect_majority': 'service',
+            'noise_aspect_majority': 'noise',
+            'review_majority': 'average_rating',
+        })
+        # Keep only the reviews with a majority vote for the rating and for all the concepts
+        valid = self.data[['food', 'ambiance', 'service', 'noise']].isin(['Positive', 'Negative', 'unknown']).all(axis=1)
+        valid &= pd.to_numeric(self.data['average_rating'], errors='coerce').notna()
+        self.data = self.data[valid].reset_index(drop=True)
+
         self.data['food'] = self.data.apply(lambda row: process(row['food']), axis=1)
         self.data['ambiance'] = self.data.apply(lambda row: process(row['ambiance']), axis=1)
         self.data['service'] = self.data.apply(lambda row: process(row['service']), axis=1)
@@ -196,7 +211,7 @@ def text_loader(dataset, root, batch_size, selected_concepts=None):
     elif dataset == 'imdb':
         root = os.path.join(root, 'imdb')
         loaded_train = IMDBDataset(root, 'train', selected_concepts)
-        loaded_val = IMDBDataset(root, 'validation', selected_concepts)
+        loaded_val = IMDBDataset(root, 'dev', selected_concepts)
         loaded_test = IMDBDataset(root, 'test', selected_concepts)
 
     model_name= 'all-distilroberta-v1'
