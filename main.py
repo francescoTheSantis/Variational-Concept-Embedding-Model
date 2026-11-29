@@ -28,16 +28,16 @@ def main(cfg: DictConfig) -> None:
     set_seed(cfg.seed)
 
     ###### Load the data ######
-    data_path = os.path.join(CACHE_DIR, cfg.dataset.metadata.name)
+    data_path = os.path.join(CACHE_DIR, cfg.dataset.metadata.name, f"seed{cfg.seed}")
     train_path = f"{data_path}/train.pt"
     val_path = f"{data_path}/val.pt"
     test_path = f"{data_path}/test.pt"
     # If the data have been preprocessed, load the preprocessed data
     if os.path.exists(train_path) and os.path.exists(val_path) and os.path.exists(test_path):
         print('Loading pre-processed data...')
-        loaded_train = torch.load(f"{data_path}/train.pt")
-        loaded_val = torch.load(f"{data_path}/val.pt")
-        loaded_test = torch.load(f"{data_path}/test.pt")
+        loaded_train = torch.load(train_path, weights_only=False)
+        loaded_val = torch.load(val_path, weights_only=False)
+        loaded_test = torch.load(test_path, weights_only=False)
     # Otherwise, preprocess the data and then store them
     else:
         print('Preprocessing data...')

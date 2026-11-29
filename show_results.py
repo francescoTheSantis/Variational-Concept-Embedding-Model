@@ -5,16 +5,58 @@ import scienceplots
 import warnings
 import torch
 import os
+import sys
 import yaml
 from matplotlib.ticker import FuncFormatter
 
 warnings.filterwarnings("ignore")
 plt.style.use(['science', 'ieee', 'no-latex'])
 
-# Add path to the experiments
-path = ''
-exps = os.listdir(path)
-exps_path = [os.path.join(path, exp) for exp in exps if 'multirun' not in exp]
+# Add the paths to the experiments (one or more folders)
+paths = [
+    'multirun/2026-11-28/20-54-44'
+]
+
+exps_path = [os.path.join(p, exp) for p in paths for exp in os.listdir(p) if 'multirun' not in exp]
+
+# Select what to show in the plots and tables.
+models_to_show = {
+    'blackbox': True,
+    'cbm_linear': True,
+    'cbm_mlp': True,
+    'prob_cbm': True,
+    'cem': True,
+    'cem_emb_randint': True,
+    'v_cem': True,
+    'v_cem_no_randint': True,
+}
+
+# The order of this dictionary is the order of the datasets in plots and tables
+datasets_to_show = {
+    'mnist_even_odd': True,
+    'mnist_addition': True,
+    'celeba': True,
+    'cebab': True,
+    'imdb': True,
+    'mnist_addition_incomplete': False,
+    'cub': False,
+}
+
+def is_selected(exp):
+    conf_file = os.path.join(exp, '.hydra/config.yaml')
+    if not os.path.exists(conf_file):
+        return False
+    with open(conf_file, 'r') as file:
+        conf = yaml.safe_load(file)
+    return (models_to_show.get(conf['model']['metadata']['name'], False)
+            and datasets_to_show.get(conf['dataset']['metadata']['name'], False))
+
+exps_path = [exp for exp in exps_path if is_selected(exp)]
+if not exps_path:
+    sys.exit('No experiments found for the selected models and datasets.')
+
+# Output folder for the figures
+os.makedirs('figs', exist_ok=True)
 
 performance = pd.DataFrame()
 
@@ -110,7 +152,9 @@ marker_size = 14
 # Define a dictionary to associate marker, name, and color to each model
 model_styles = {
     'v_cem': {'marker': 'D', 'name': 'V-CEM (Ours)', 'color': 'tab:green', 'size': marker_size},
-    'cem': {'marker': 'P', 'name': 'CEM', 'color': 'tab:purple', 'size': marker_size},
+    'cem_emb_randint':  {'marker': 'P', 'name': 'CEM+Emb_RandInt', 'color': 'tab:brown', 'size': marker_size},
+    'v_cem_no_randint': {'marker': 'v', 'name': 'V-CEM (no RandInt)', 'color': 'tab:olive', 'size': marker_size},
+    'cem':{'marker': 'P', 'name': 'CEM', 'color': 'tab:purple', 'size': marker_size},
     'cbm_linear': {'marker': 's', 'name': 'CBM+Linear', 'color': 'tab:orange', 'size': marker_size},
     'cbm_mlp': {'marker': '^', 'name': 'CBM+MLP', 'color': 'tab:red', 'size': marker_size},
     'blackbox': {'marker': 'o', 'name': 'Black-box', 'color': 'tab:blue', 'size': marker_size},
@@ -118,12 +162,13 @@ model_styles = {
 }
 
 # Define the custom order
-custom_order = ['mnist_even_odd', 'mnist_addition' ,'celeba', 'cebab', 'imdb']
+custom_order = [dataset for dataset, show in datasets_to_show.items() if show]
 
 merged_stats = merged_stats.sort_values('dataset')
 merged_stats['dataset'] = pd.Categorical(merged_stats['dataset'], categories=custom_order, ordered=True)
 
-fig, axes = plt.subplots(1, len(merged_stats['dataset'].unique()), figsize=(15, 4), sharey=False, sharex=False)
+fig, axes = plt.subplots(1, len(merged_stats['dataset'].unique()), figsize=(15, 4), sharey=False, sharex=False, squeeze=False)
+axes = axes[0]  # keep axes indexable also with a single dataset
 
 for idx, dataset in enumerate(merged_stats['dataset'].unique()):
     ax = axes[idx]
@@ -149,7 +194,7 @@ for idx, dataset in enumerate(merged_stats['dataset'].unique()):
     ax.set_xlabel('Concept Acc', fontdict=label_font)
 
 # Create custom legend handles
-custom_handles = [plt.Line2D([0], [0], marker=style['marker'], color='w', markerfacecolor=style['color'], markersize=style['size'], label=style['name'], markeredgewidth=0.5, markeredgecolor='black') for style in model_styles.values()]
+custom_handles = [plt.Line2D([0], [0], marker=style['marker'], color='w', markerfacecolor=style['color'], markersize=style['size'], label=style['name'], markeredgewidth=0.5, markeredgecolor='black') for model, style in model_styles.items() if model in merged_stats['model'].values]
 
 # Create a single legend below the plots
 fig.legend(handles=custom_handles, loc='lower center', ncol=len(custom_handles), fontsize=tick_font['size'], frameon=True, bbox_to_anchor=(0.5, -0.1))
@@ -288,7 +333,7 @@ def plot_intervention_results(df, metric='accuracy', title_font=None, label_font
         handle.set_alpha(1)  # Remove transparency from legend markers
 
     # Create custom legend handles
-    custom_handles = [plt.Line2D([0], [0], marker=style['marker'], color='w', markerfacecolor=style['color'], markersize=style['size']+10, label=style['name'], markeredgewidth=0.5, markeredgecolor='black') for style in model_styles.values()]
+    custom_handles = [plt.Line2D([0], [0], marker=style['marker'], color='w', markerfacecolor=style['color'], markersize=style['size']+10, label=style['name'], markeredgewidth=0.5, markeredgecolor='black') for model, style in model_styles.items() if model in df['model'].values]
 
     # Create a single legend below the plots
     fig.legend(handles=custom_handles, loc='lower center', ncol=len(custom_handles), fontsize=tick_font['size'], frameon=True, bbox_to_anchor=(0.5, -0.08))
@@ -302,7 +347,8 @@ legend_font = {'size': 44}
 title_font = {'size': 44, 'weight': 'bold'}
 label_font = {'size': 44}
 tick_font = {'size': 30}
-plot_intervention_results(performance, metric='accuracy', title_font=title_font, label_font=label_font, tick_font=tick_font, legend_font=legend_font)
+if not performance.empty:  # e.g. the black-box has no interventions
+    plot_intervention_results(performance, metric='accuracy', title_font=title_font, label_font=label_font, tick_font=tick_font, legend_font=legend_font)
 
 
 
@@ -313,11 +359,11 @@ def plot_intervention_results(df, metric='accuracy', title_font=None, label_font
     unique_datasets = custom_order
     n_cols = len(unique_noises)
     n_rows = len(unique_datasets)
-    fig, axes = plt.subplots(n_cols, n_rows, figsize=(30, 7), sharex=True, sharey=True)
-    
+    fig, axes = plt.subplots(n_cols, n_rows, figsize=(6 * n_rows, 7), sharex=True, sharey=True, squeeze=False)
+
     for i, dataset in enumerate(unique_datasets):
         for j, noise in enumerate(unique_noises):
-            ax = axes[i] #axes[i, j] if n_rows > 1 else axes[j]
+            ax = axes[j, i]  # one row, one column per dataset
             data = df[(df['noise'] == noise) & (df['dataset'] == dataset)]
             grouped_data = data.groupby(['p_int', 'model']).agg(
                 mean_metric=(metric, 'mean'),
@@ -352,7 +398,7 @@ def plot_intervention_results(df, metric='accuracy', title_font=None, label_font
         handle.set_alpha(1)  # Remove transparency from legend markers
 
     # Create custom legend handles
-    custom_handles = [plt.Line2D([0], [0], marker=style['marker'], color='w', markerfacecolor=style['color'], markersize=style['size']+10, label=style['name'], markeredgewidth=0.5, markeredgecolor='black') for style in model_styles.values()]
+    custom_handles = [plt.Line2D([0], [0], marker=style['marker'], color='w', markerfacecolor=style['color'], markersize=style['size']+10, label=style['name'], markeredgewidth=0.5, markeredgecolor='black') for model, style in model_styles.items() if model in df['model'].values]
 
     # Create a single legend below the plots
     fig.legend(handles=custom_handles, loc='lower center', ncol=len(custom_handles), fontsize=tick_font['size'], frameon=True, bbox_to_anchor=(0.5, -0.2))
@@ -366,7 +412,8 @@ legend_font = {'size': 44}
 title_font = {'size': 44, 'weight': 'bold'}
 label_font = {'size': 44}
 tick_font = {'size': 30}
-plot_intervention_results(performance, metric='accuracy', title_font=title_font, label_font=label_font, tick_font=tick_font, legend_font=legend_font)
+if not performance.empty:
+    plot_intervention_results(performance, metric='accuracy', title_font=title_font, label_font=label_font, tick_font=tick_font, legend_font=legend_font)
 
 
 ######### Concept Representation Cohesiveness (CRC) ##########
@@ -376,6 +423,9 @@ from sklearn.metrics import silhouette_score
 from tqdm import tqdm
 
 performance = pd.DataFrame()
+
+# Models for which the CRC is not shown
+crc_excluded = ['cem_emb_randint', 'v_cem_no_randint']
 
 for exp in tqdm(exps_path):
     d = {}
@@ -388,6 +438,9 @@ for exp in tqdm(exps_path):
     if os.path.exists(conf_file) and os.path.exists(concept_path) and os.path.exists(latent_path):
         with open(conf_file, 'r') as file:
             conf = yaml.safe_load(file)
+
+        if conf['model']['metadata']['name'] in crc_excluded:
+            continue
 
         d['seed'] = conf['seed']
         d['dataset'] = conf['dataset']['metadata']['name']
@@ -411,6 +464,10 @@ for exp in tqdm(exps_path):
         mean_silhouette = sum(silhouette_scores)/len(silhouette_scores)
         d['silhouette'] = mean_silhouette
         performance = pd.concat([performance, pd.DataFrame([d])], ignore_index=True)
+
+if performance.empty:
+    print('No models for which to compute the CRC.')
+    sys.exit(0)
 
 performance.dropna(inplace=True)
 
@@ -448,6 +505,11 @@ final_table = final_table.reindex(columns=custom_order)
 
 print(final_table)
 
+
+# The sections below are disabled: the concept space visualization needs cem, v_cem and
+# prob_cbm results for all datasets, and the ablation study needs its own results folder.
+# Remove this line to run them.
+sys.exit(0)
 
 ########## Concept Space visualization ##########
 

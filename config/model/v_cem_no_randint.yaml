@@ -1,0 +1,15 @@
+params:
+  _target_: "src.models.vcem.VariationalConceptEmbeddingModel"
+  in_size: ${dataset.metadata.input_dim}
+  n_concepts: ${dataset.metadata.n_concepts}
+  n_classes: ${dataset.metadata.n_labels}
+  emb_size: ${c_emb_size}
+  task_penalty: ${task_penalty}
+  kl_penalty: ${kl_penalty}
+  train_backbone: ${dataset.metadata.finetune_backbone}
+  p_int_train: 0.0
+  randint_epoch_start: ${dataset.metadata.randint_epoch_start}
+  sampling: true
+
+metadata:
+  name: v_cem_no_randint
